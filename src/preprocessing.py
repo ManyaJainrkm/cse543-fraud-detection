@@ -28,35 +28,157 @@ DO NOT
     - touch the test set beyond transforming it
 """
 
+import joblib
 import pandas as pd
-
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
 from src import config
 
 
 def load_raw() -> pd.DataFrame:
-    # TODO (Vaibhav)
-    raise NotImplementedError
+    """Load and validate the raw ULB credit card fraud dataset."""
+
+    if not config.RAW_CSV.exists():
+        raise FileNotFoundError(
+            f"Dataset not found at {config.RAW_CSV}. "
+            "Download creditcard.csv and place it in the data/ directory."
+        )
+
+    df = pd.read_csv(config.RAW_CSV)
+
+    expected_shape = (284_807, 31)
+    if df.shape != expected_shape:
+        raise ValueError(
+            f"Unexpected dataset shape: {df.shape}. "
+            f"Expected {expected_shape}."
+        )
+
+    if config.TARGET not in df.columns:
+        raise ValueError(
+            f"Target column '{config.TARGET}' not found in dataset."
+        )
+
+    print(f"Loaded dataset: {df.shape[0]:,} rows, {df.shape[1]} columns")
+
+    return df
 
 
 def split(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    # TODO (Vaibhav): return train, val, test
-    raise NotImplementedError
+    """Create one reproducible stratified train/validation/test split."""
+
+    df = df.copy()
+
+    # Preserve the original dataset row index for downstream evaluation.
+    df["row_id"] = df.index
+
+    # Preserve raw Time for sequence construction before Time is scaled.
+    df["Time_raw"] = df["Time"]
+
+    # First split: hold out the final test set.
+    train_val, test = train_test_split(
+        df,
+        test_size=config.TEST_SIZE,
+        random_state=config.RANDOM_STATE,
+        stratify=df[config.TARGET],
+    )
+
+    # Second split: create validation data from the remaining training data.
+    train, val = train_test_split(
+        train_val,
+        test_size=config.VAL_SIZE,
+        random_state=config.RANDOM_STATE,
+        stratify=train_val[config.TARGET],
+    )
+
+    # Copy to avoid chained-assignment issues in later preprocessing.
+    train = train.copy()
+    val = val.copy()
+    test = test.copy()
+
+    return train, val, test
 
 
-def scale(train: pd.DataFrame, val: pd.DataFrame, test: pd.DataFrame):
-    # TODO (Vaibhav): fit on train only; return scaled train, val, test and the fitted scaler
-    raise NotImplementedError
+def scale(
+    train: pd.DataFrame,
+    val: pd.DataFrame,
+    test: pd.DataFrame,
+):
+    """Scale Time and Amount using statistics learned from training data only."""
+
+    train = train.copy()
+    val = val.copy()
+    test = test.copy()
+
+    scaler = StandardScaler()
+
+    # Learn scaling parameters exclusively from training data.
+    train[config.COLS_TO_SCALE] = scaler.fit_transform(
+        train[config.COLS_TO_SCALE]
+    )
+
+    # Apply the same training-derived transformation to validation and test.
+    val[config.COLS_TO_SCALE] = scaler.transform(
+        val[config.COLS_TO_SCALE]
+    )
+
+    test[config.COLS_TO_SCALE] = scaler.transform(
+        test[config.COLS_TO_SCALE]
+    )
+
+    return train, val, test, scaler
 
 
-def save(train: pd.DataFrame, val: pd.DataFrame, test: pd.DataFrame, scaler) -> None:
-    # TODO (Vaibhav)
-    raise NotImplementedError
+def save(
+    train: pd.DataFrame,
+    val: pd.DataFrame,
+    test: pd.DataFrame,
+    scaler,
+) -> None:
+    """Save processed splits and the fitted Time/Amount scaler."""
+
+    config.PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+    config.MODELS_DIR.mkdir(parents=True, exist_ok=True)
+
+    train.to_parquet(config.TRAIN_FILE, index=False)
+    val.to_parquet(config.VAL_FILE, index=False)
+    test.to_parquet(config.TEST_FILE, index=False)
+
+    scaler_path = config.MODELS_DIR / "time_amount_scaler.joblib"
+    joblib.dump(scaler, scaler_path)
+
+    print(f"Saved train split:      {config.TRAIN_FILE}")
+    print(f"Saved validation split: {config.VAL_FILE}")
+    print(f"Saved test split:       {config.TEST_FILE}")
+    print(f"Saved scaler:           {scaler_path}")
+
+
+def print_split_summary(name: str, df: pd.DataFrame) -> None:
+    """Print transaction and fraud counts for a dataset split."""
+
+    total = len(df)
+    fraud = int(df[config.TARGET].sum())
+    legitimate = total - fraud
+    fraud_rate = (fraud / total) * 100
+
+    print(
+        f"{name}: {total:,} transactions | "
+        f"{legitimate:,} legitimate | "
+        f"{fraud:,} fraud | "
+        f"{fraud_rate:.4f}% fraud"
+    )
 
 
 def main() -> None:
     df = load_raw()
+
     train, val, test = split(df)
     train, val, test, scaler = scale(train, val, test)
+
+    print("\nSplit summary:")
+    print_split_summary("Train", train)
+    print_split_summary("Validation", val)
+    print_split_summary("Test", test)
+
     save(train, val, test, scaler)
 
 
