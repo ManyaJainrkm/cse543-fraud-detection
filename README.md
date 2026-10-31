@@ -3,9 +3,18 @@
 **CSE 543: Information Assurance & Security, Group 4**
 
 We compare two models for fraud detection on the same dataset and the same train/validation/test split:
-**LightGBM** (gradient-boosted trees) and a **BiLSTM** (deep learning on transaction sequences).
+**LightGBM** (gradient-boosted trees) and a **BiLSTM** (deep learning on transaction sequences), on credit card data.
+A focused LightGBM experiment on **PaySim mobile-money data** covers digital-wallet fraud (scope approved by our TA).
 
 📋 **Full implementation plan, methodology decisions, and work division: [`PLAN.md`](PLAN.md)**
+
+> ## ⚠️ Before you start: required reading for everyone
+> Read **[`PLAN.md`](PLAN.md)** and **[`README.md`](README.md)** carefully, in full, **before** writing any code or setting anything up.
+> - **PLAN.md**: the methodology decisions everyone must follow (train/validation/test split, which imbalance methods apply to which model, how the BiLSTM builds sequences, the digital-wallet extension) and your role in detail.
+> - **README.md**: setup (Python 3.12 environment, dataset download), folder structure, how to run the pipeline, and our git rules.
+> - Your module file in `src/` also has instructions at the top.
+>
+> If anything is unclear, ask in the group chat **before** you start, not after building on a wrong assumption.
 
 ## Reference and what we add
 
@@ -22,10 +31,21 @@ doesn't run end-to-end. Our version fixes its gaps and adds two things from our 
 | **No class-imbalance handling** | **SMOTE, random undersampling, class weighting (train only)** |
 | **No explainability** | **SHAP and LIME** |
 
-## Dataset
+## Datasets
 
-Kaggle **ULB Credit Card Fraud** dataset: 284,807 transactions, 492 frauds (0.17%), target column `Class`.
-It's **not in this repo** (≈150 MB, over GitHub's 100 MB limit). See [`data/README.md`](data/README.md) to download it.
+- **Credit card (main experiments), called "ULB":** Kaggle's *Credit Card Fraud Detection* dataset from the Machine
+  Learning Group of ULB (Université Libre de Bruxelles). Real European card transactions from two days in September
+  2013: 284,807 transactions, 492 frauds (0.17%), target column `Class`. Vaibhav
+  preprocesses it and shares the processed files; you can download those instead of the raw data.
+- **Digital wallet (extension, LightGBM only), called "PaySim":** Kaggle's synthetic mobile-money transactions,
+  target column `isFraud`. **Only Vaibhav needs the raw file**; he preprocesses it too. See PLAN.md §4.
+
+Neither is in this repo (both are over GitHub's 100 MB limit). See [`data/README.md`](data/README.md) to download them.
+
+**Getting the processed data (most people):** you don't have to preprocess anything yourself. Download Vaibhav's
+processed files (`.parquet`) from the team's shared Google Drive folder into your `data/processed/` folder, or
+regenerate them with `python -m src.preprocessing`; both give identical files. Details: PLAN.md, "How the processed
+data reaches everyone".
 
 ## Pipeline
 
@@ -40,12 +60,15 @@ data/creditcard.csv
       │
       ├──────────────────────────────┐
       ▼                              ▼
-[3] src/lightgbm_model/train.py   [4] src/bilstm_model/train.py         (Tejas / Swati)
+[3] src/lightgbm_model/train.py   [4] src/bilstm_model/               (Tejas / Ishansh + Swati)
       │  saved_models/ + results/predictions/<model>_<strategy>.csv
       ├──────────────────────────────┤
       ▼                              ▼
 [5] src/evaluation.py             [6] src/explainability.py             (Manya / Rajguru)
       results/metrics/ + results/figures/
+
+Digital-wallet extension (Vaibhav preprocesses, Tejas's script trains, Manya evaluates):
+data/paysim.csv ─► src/paysim_preprocessing.py ─► src/lightgbm_model/train.py ─► evaluation + SHAP
 ```
 
 The shared paths, the random seed, and the format of the files passed between modules are defined in
@@ -58,13 +81,17 @@ cse543-fraud-detection/
 ├── data/
 │   ├── README.md              # how to download the dataset
 │   ├── creditcard.csv         # YOU add this locally (git-ignored)
+│   ├── paysim.csv             # Vaibhav only (git-ignored)
 │   └── processed/             # generated splits (git-ignored)
 ├── src/
 │   ├── config.py              # shared paths, constants, file formats
 │   ├── preprocessing.py       # [1] Vaibhav
+│   ├── paysim_preprocessing.py# [1b] Vaibhav (digital-wallet extension)
 │   ├── imbalance.py           # [2] Siddarthan
 │   ├── lightgbm_model/train.py# [3] Tejas
-│   ├── bilstm_model/train.py  # [4] Swati
+│   ├── bilstm_model/
+│   │   ├── sequences.py       # [4a] Ishansh (time-ordered windows, window-length study)
+│   │   └── train.py           # [4b] Swati (BiLSTM model)
 │   ├── evaluation.py          # [5] Manya
 │   └── explainability.py      # [6] Rajguru
 ├── saved_models/              # trained models (git-ignored)
@@ -99,8 +126,10 @@ Run every step **from the repository root**, in order:
 
 ```bash
 python -m src.preprocessing
+python -m src.paysim_preprocessing     # only if you have data/paysim.csv (Vaibhav)
 python -m src.imbalance
 python -m src.lightgbm_model.train
+python -m src.bilstm_model.sequences   # window-length study (optional once k is chosen)
 python -m src.bilstm_model.train
 python -m src.evaluation
 python -m src.explainability
@@ -110,22 +139,23 @@ python -m src.explainability
 
 | Member | Role | Module | Deliverable |
 |---|---|---|---|
-| **Vaibhav** | Data & Preprocessing | `src/preprocessing.py` | Loads the ULB dataset, scales `Time` and `Amount` (V1–V28 are already PCA-transformed), scaler fit on train only, creates ONE stratified train/validation/test split saved to `data/processed/` so everyone uses the identical split. Fixes the repo's broken preprocessing. |
+| **Vaibhav** | Data & Preprocessing (both datasets) | `src/preprocessing.py`, `src/paysim_preprocessing.py` | Preprocesses the credit card (ULB) dataset and the PaySim dataset: scaling with the scaler fit on train only, ONE stratified train/validation/test split per dataset, saved to `data/processed/`. Uploads the processed files to the shared Google Drive folder so teammates can download them. Fixes the repo's broken preprocessing. |
 | **Siddarthan** | Class Imbalance Handling | `src/imbalance.py` | Implements and compares SMOTE, random undersampling, and class weighting on the **training set only**. Balanced training sets plus a short comparison of which method works best. |
-| **Tejas** | LightGBM Model | `src/lightgbm_model/train.py` | Builds and trains LightGBM with each imbalance strategy, tuning and early-stopping on the **validation set**; saves the trained model; writes test-set predictions to the shared results format. |
-| **Swati** | BiLSTM Model | `src/bilstm_model/train.py` | Builds a BiLSTM on past-only windows of time-ordered transactions (not length-1 reshapes), using class weighting for imbalance; saves the trained model; writes test-set predictions. |
-| **Manya** | Evaluation & Comparison | `src/evaluation.py` | Precision, Recall, F1, ROC-AUC, PR-AUC, and confusion matrices for both models on the identical test set (threshold chosen on validation); comparison tables and charts for the report. Owns the shared results format. |
-| **Rajguru** | Explainability (SHAP / LIME) | `src/explainability.py` | SHAP on LightGBM, SHAP or LIME on the BiLSTM; feature-importance plots and a short interpretation. |
+| **Tejas** | LightGBM Model | `src/lightgbm_model/train.py` | Builds and trains LightGBM with each imbalance strategy, tuning and early-stopping on the **validation set**; saves the trained model; writes test-set predictions to the shared results format. Takes the dataset as a setting so it also runs on PaySim. |
+| **Ishansh** | BiLSTM Sequence Pipeline (Time Series) | `src/bilstm_model/sequences.py` | Builds past-only windows of time-ordered transactions and runs the window-length study (k = 5, 10, 20) on validation to pick k. |
+| **Swati** | BiLSTM Model | `src/bilstm_model/train.py` | Builds and tunes the BiLSTM on Ishansh's windows (not length-1 reshapes), using class weighting for imbalance; saves the trained model; writes test-set predictions. |
+| **Manya** | Evaluation & Comparison | `src/evaluation.py` | Precision, Recall, F1, ROC-AUC, PR-AUC, and confusion matrices for both models on the identical test set (threshold chosen on validation); comparison tables and charts for the report. Owns the shared results format. Also runs and evaluates the PaySim digital-wallet experiment on Vaibhav's PaySim files. |
+| **Rajguru** | Explainability (SHAP / LIME) | `src/explainability.py` | SHAP on LightGBM, SHAP or LIME on the BiLSTM; feature-importance plots and a short interpretation. LightGBM SHAP function takes the model and data as inputs so it can be reused on PaySim. |
 
 ### Order of work
 
 1. **First: Vaibhav, Siddarthan.** Everyone depends on these handoffs; aim for mid-week.
-2. **Then: Tejas, Swati.** Swati should start designing the sequence approach now.
+2. **Then: Tejas, Swati, Ishansh.** Ishansh (windows) and Swati (model) can both start now; agree on the input shape early.
 3. **Last: Manya, Rajguru.** Early in the week, Manya fixes the results format and Rajguru sets up SHAP/LIME on a toy model.
 
 ## Team rules
 
-- **Never commit** `creditcard.csv`, anything in `data/processed/`, or model files. `.gitignore` handles this; don't force-add them.
+- **Never commit** `creditcard.csv`, `paysim.csv`, anything in `data/processed/`, or model files. `.gitignore` handles this; don't force-add them.
 - **Work in your own module.** Changes to `src/config.py`, `requirements.txt`, or this README: tell the group first.
 - **Pull before you start, push when you're done** (see below).
 - Keep the repo **private**.
