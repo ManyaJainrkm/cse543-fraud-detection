@@ -29,7 +29,7 @@ RANDOM_STATE = 42
 # Test set is touched ONCE, for final evaluation. Tuning / early stopping uses the validation set.
 # (The reference repo validated on the test set; that is the leakage we are fixing.)
 TEST_SIZE = 0.20
-VAL_SIZE = 0.20                         # fraction of the remaining train portion
+VAL_SIZE = 0.25                         # fraction of the remaining 80%, so 20% overall (60/20/20)
 
 # ---------- File contracts (who writes -> who reads) ----------
 # preprocessing.py -> everyone
