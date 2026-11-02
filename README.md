@@ -45,7 +45,9 @@ Neither is in this repo (both are over GitHub's 100 MB limit). See [`data/README
 **Getting the processed data (most people):** you don't have to preprocess anything yourself. Download Vaibhav's
 processed files (`.parquet`) from the team's shared Google Drive folder into your `data/processed/` folder, or
 regenerate them with `python -m src.preprocessing`; both give identical files. Details: PLAN.md, "How the processed
-data reaches everyone".
+data reaches everyone" and "How files reach each other".
+
+**Shared Drive folder:** [Pipeline Files](https://drive.google.com/drive/folders/18XDcvcABah9IehfjgfthKedGCfD2GEao?usp=drive_link) (`processed/` and `saved_models/`)
 
 ## Pipeline
 
@@ -96,7 +98,8 @@ cse543-fraud-detection/
 │   └── explainability.py      # [6] Rajguru
 ├── saved_models/              # trained models (git-ignored)
 ├── results/
-│   ├── predictions/           # <model>_<strategy>.csv: row_id, y_true, y_score
+│   ├── predictions/           # <model>_<strategy>.csv: row_id, y_true, y_score (test set)
+│   │   └── val/               # same files for the validation set
 │   ├── metrics/               # comparison tables
 │   └── figures/               # ROC / PR curves, confusion matrices, SHAP/LIME plots
 ├── notebooks/                 # personal exploration (optional)
@@ -129,6 +132,7 @@ python -m src.preprocessing
 python -m src.paysim_preprocessing     # only if you have data/paysim.csv (Vaibhav)
 python -m src.imbalance
 python -m src.lightgbm_model.train
+python -m src.lightgbm_model.train --dataset paysim   # digital-wallet experiment (Manya)
 python -m src.bilstm_model.sequences   # window-length study (optional once k is chosen)
 python -m src.bilstm_model.train
 python -m src.evaluation
@@ -141,9 +145,9 @@ python -m src.explainability
 |---|---|---|---|
 | **Vaibhav** | Data & Preprocessing (both datasets) | `src/preprocessing.py`, `src/paysim_preprocessing.py` | Preprocesses the credit card (ULB) dataset and the PaySim dataset: scaling with the scaler fit on train only, ONE stratified train/validation/test split per dataset, saved to `data/processed/`. Uploads the processed files to the shared Google Drive folder so teammates can download them. Fixes the repo's broken preprocessing. |
 | **Siddarthan** | Class Imbalance Handling | `src/imbalance.py` | Implements and compares SMOTE, random undersampling, and class weighting on the **training set only**. Balanced training sets plus a short comparison of which method works best. |
-| **Tejas** | LightGBM Model | `src/lightgbm_model/train.py` | Builds and trains LightGBM with each imbalance strategy, tuning and early-stopping on the **validation set**; saves the trained model; writes test-set predictions to the shared results format. Takes the dataset as a setting so it also runs on PaySim. |
+| **Tejas** | LightGBM Model | `src/lightgbm_model/train.py` | Builds and trains LightGBM with each imbalance strategy, tuning and early-stopping on the **validation set**; saves the trained model; writes validation and test predictions to the shared results format. Takes the dataset as a setting so it also runs on PaySim. |
 | **Ishansh** | BiLSTM Sequence Pipeline (Time Series) | `src/bilstm_model/sequences.py` | Builds past-only windows of time-ordered transactions and runs the window-length study (k = 5, 10, 20) on validation to pick k. |
-| **Swati** | BiLSTM Model | `src/bilstm_model/train.py` | Builds and tunes the BiLSTM on Ishansh's windows (not length-1 reshapes), using class weighting for imbalance; saves the trained model; writes test-set predictions. |
+| **Swati** | BiLSTM Model | `src/bilstm_model/train.py` | Builds and tunes the BiLSTM on Ishansh's windows (not length-1 reshapes), using class weighting for imbalance; saves the trained model; writes validation and test predictions. |
 | **Manya** | Evaluation & Comparison | `src/evaluation.py` | Precision, Recall, F1, ROC-AUC, PR-AUC, and confusion matrices for both models on the identical test set (threshold chosen on validation); comparison tables and charts for the report. Owns the shared results format. Also runs and evaluates the PaySim digital-wallet experiment on Vaibhav's PaySim files. |
 | **Rajguru** | Explainability (SHAP / LIME) | `src/explainability.py` | SHAP on LightGBM, SHAP or LIME on the BiLSTM; feature-importance plots and a short interpretation. LightGBM SHAP function takes the model and data as inputs so it can be reused on PaySim. |
 
@@ -157,16 +161,38 @@ python -m src.explainability
 
 - **Never commit** `creditcard.csv`, `paysim.csv`, anything in `data/processed/`, or model files. `.gitignore` handles this; don't force-add them.
 - **Work in your own module.** Changes to `src/config.py`, `requirements.txt`, or this README: tell the group first.
-- **Pull before you start, push when you're done** (see below).
+- **Work on your own branch and open a PR into `main`.** Never push directly to `main`.
 - Keep the repo **private**.
+
+### Branches
+
+| Member | Branch |
+|---|---|
+| Vaibhav | `vaibhav-preprocessing` |
+| Siddarthan | `siddarthan-imbalance` |
+| Tejas | `tejas-lightgbm` |
+| Ishansh | `ishansh-sequences` |
+| Swati | `swati-bilstm` |
+| Manya | `manya-evaluation` |
+| Rajguru | `rajguru-explainability` |
 
 ### Daily git workflow
 
+First time only:
+
 ```bash
-git pull                     # before you start working
+git fetch origin
+git switch <your-branch>
+```
+
+Every time:
+
+```bash
+git pull origin main         # before you start working
 # ... edit your module ...
 git add src/<your_file>.py
 git commit -m "preprocessing: add stratified split"
-git pull --rebase            # pick up teammates' work before pushing
-git push
+git push origin <your-branch>
 ```
+
+When your part is ready, open a PR from your branch into `main` on GitHub.
