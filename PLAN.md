@@ -152,7 +152,7 @@ it's regenerated.
 
 ### How files reach each other
 
-**Shared Drive folder:** _link to be added by Manya_
+**Shared Drive folder:** [Pipeline Files](https://drive.google.com/drive/folders/18XDcvcABah9IehfjgfthKedGCfD2GEao?usp=drive_link)
 
 | Files | Written by | Used by | Shared through |
 |---|---|---|---|

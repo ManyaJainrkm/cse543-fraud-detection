@@ -47,7 +47,7 @@ processed files (`.parquet`) from the team's shared Google Drive folder into you
 regenerate them with `python -m src.preprocessing`; both give identical files. Details: PLAN.md, "How the processed
 data reaches everyone" and "How files reach each other".
 
-**Shared Drive folder:** _link to be added by Manya_
+**Shared Drive folder:** [Pipeline Files](https://drive.google.com/drive/folders/18XDcvcABah9IehfjgfthKedGCfD2GEao?usp=drive_link) (`processed/` and `saved_models/`)
 
 ## Pipeline
 
