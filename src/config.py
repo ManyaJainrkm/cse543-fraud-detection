@@ -16,12 +16,14 @@ PROCESSED_DIR = DATA_DIR / "processed"
 MODELS_DIR = ROOT / "saved_models"
 RESULTS_DIR = ROOT / "results"
 PREDICTIONS_DIR = RESULTS_DIR / "predictions"
+VAL_PREDICTIONS_DIR = PREDICTIONS_DIR / "val"
 METRICS_DIR = RESULTS_DIR / "metrics"
 FIGURES_DIR = RESULTS_DIR / "figures"
 
 # ---------- Dataset ----------
 TARGET = "Class"                        # 1 = fraud, 0 = legitimate
 COLS_TO_SCALE = ["Time", "Amount"]      # V1-V28 are already PCA-transformed
+PAYSIM_TARGET = "isFraud"               # 1 = fraud, 0 = legitimate
 PAYSIM_COLS_TO_SCALE = ["amount"]
 
 # ---------- Reproducibility ----------
@@ -46,20 +48,45 @@ PAYSIM_TEST_FILE = PROCESSED_DIR / "paysim_test.parquet"
 
 # imbalance.py -> model trainers. One file per strategy, e.g. train_smote.parquet
 IMBALANCE_STRATEGIES = ["none", "smote", "undersample", "class_weight"]
+CLASS_WEIGHTS_FILE = PROCESSED_DIR / "class_weights.json"
 
 
 def balanced_train_file(strategy: str) -> Path:
     return PROCESSED_DIR / f"train_{strategy}.parquet"
 
 
+# bilstm_model/sequences.py -> bilstm_model/train.py
+WINDOW_LENGTHS = [5, 10, 20]            # k values compared in the window-length study
+WINDOW_STUDY_FILE = METRICS_DIR / "window_length_study.csv"
+
+# Model names used in the file contracts below
+LIGHTGBM = "lightgbm"
+BILSTM = "bilstm"
+PAYSIM_LIGHTGBM = "paysim_lightgbm"     # kept separate so PaySim never overwrites the ULB files
+
+
+# model trainers -> explainability.py
+def model_file(model: str, strategy: str, suffix: str = "joblib") -> Path:
+    """e.g. model_file("paysim_lightgbm", "class_weight") -> saved_models/paysim_lightgbm_class_weight.joblib"""
+    return MODELS_DIR / f"{model}_{strategy}.{suffix}"
+
+
 # model trainers -> evaluation.py / explainability.py
-# Each predictions CSV has exactly these columns, one row per TEST transaction:
-#   row_id  : original row index from creditcard.csv
+# Each model writes TWO predictions CSVs, one for the test split and one for the validation split.
+# evaluation.py picks the decision threshold on the validation file and reports on the test file.
+# Each CSV has exactly these columns, one row per transaction in that split:
+#   row_id  : original row index from the raw CSV
 #   y_true  : true label (0/1)
 #   y_score : predicted fraud probability in [0, 1]
 PREDICTION_COLUMNS = ["row_id", "y_true", "y_score"]
 
 
-def predictions_file(model: str, strategy: str) -> Path:
-    """e.g. predictions_file("lightgbm", "smote") -> results/predictions/lightgbm_smote.csv"""
-    return PREDICTIONS_DIR / f"{model}_{strategy}.csv"
+def predictions_file(model: str, strategy: str, split: str = "test") -> Path:
+    """
+    predictions_file("lightgbm", "smote")        -> results/predictions/lightgbm_smote.csv
+    predictions_file("lightgbm", "smote", "val") -> results/predictions/val/lightgbm_smote.csv
+    """
+    if split not in ("test", "val"):
+        raise ValueError(f"split must be 'test' or 'val', got {split!r}")
+    folder = PREDICTIONS_DIR if split == "test" else VAL_PREDICTIONS_DIR
+    return folder / f"{model}_{strategy}.csv"

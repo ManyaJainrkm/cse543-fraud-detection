@@ -20,8 +20,8 @@ WHAT YOU NEED TO IMPLEMENT
                      fitted scaler to config.MODELS_DIR (joblib).
     5. Print class counts per split so the team can sanity-check (~0.17% fraud in each).
 
-NOTE FOR SWATI (BiLSTM): she may need rows in `Time` order to build sequences.
-    Keep `row_id` and the raw `Time` value (e.g. as `Time_raw`) so she can re-sort.
+NOTE FOR ISHANSH (BiLSTM windows): sequences need rows in `Time` order.
+    Keep `row_id` and the raw `Time` value (e.g. as `Time_raw`) so the rows can be re-sorted.
 
 DO NOT
     - resample / balance anything here (that's Siddarthan's module)

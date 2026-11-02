@@ -17,11 +17,13 @@ WHAT YOU NEED TO IMPLEMENT
          - "undersample":  imblearn.under_sampling.RandomUnderSampler(random_state=config.RANDOM_STATE)
          - "class_weight": no resampling. Compute weights (e.g. sklearn.utils.class_weight
                            .compute_class_weight("balanced", ...)) and save them to
-                           PROCESSED_DIR / "class_weights.json" for Tejas and Swati to use.
+                           config.CLASS_WEIGHTS_FILE for Tejas and Swati to use.
     3. Exclude `row_id` (and `Time_raw` if present) from the features you resample;
        SMOTE rows are synthetic and have no real row_id.
     4. Short comparison: a quick model (e.g. logistic regression) per strategy, scored on
        config.VAL_FILE with PR-AUC and recall. Save to results/metrics/imbalance_comparison.csv.
+    5. Upload the balanced files and class_weights.json to the shared Drive's processed folder
+       (see "How files reach each other" in PLAN.md).
 
 GOLDEN RULE
     Resample the TRAINING set only. Never the validation or test set.
