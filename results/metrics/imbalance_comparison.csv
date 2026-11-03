@@ -1,0 +1,9 @@
+model,strategy,pr_auc,roc_auc,precision_at_0.5,recall_at_0.5,f1_at_0.5
+lightgbm,none,0.8164,0.9759,0.8706,0.7475,0.8043
+logistic_regression,none,0.7083,0.9646,0.8281,0.5354,0.6503
+lightgbm,smote,0.8095,0.9679,0.5845,0.8384,0.6888
+logistic_regression,smote,0.6737,0.9716,0.0568,0.8788,0.1067
+lightgbm,undersample,0.6179,0.9752,0.0605,0.8586,0.1131
+logistic_regression,undersample,0.4864,0.972,0.0363,0.899,0.0698
+lightgbm,class_weight,0.7912,0.9514,0.7091,0.7879,0.7464
+logistic_regression,class_weight,0.6832,0.9746,0.0591,0.899,0.1108
