@@ -16,7 +16,7 @@ WHAT YOU NEED TO IMPLEMENT
        Use shap.TreeExplainer on a sample of config.TEST_FILE.
        Plots: global importance (shap.plots.beeswarm / bar) and 2-3 individual fraud cases
        (shap.plots.waterfall).
-       Write this as a function that takes the model file and data file as inputs, so Manya can
+       Write this as a function that takes the model file and data file as inputs, so Kanishq can
        reuse it for the PaySim SHAP plot (config.model_file(config.PAYSIM_LIGHTGBM, "class_weight")
        on config.PAYSIM_TEST_FILE).
     2. BiLSTM: load config.model_file(config.BILSTM, "class_weight", "keras") with keras.models.load_model.
