@@ -69,7 +69,7 @@ data/creditcard.csv
 [5] src/evaluation.py             [6] src/explainability.py             (Manya / Rajguru)
       results/metrics/ + results/figures/
 
-Digital-wallet extension (Vaibhav preprocesses, Tejas's script trains, Manya evaluates):
+Digital-wallet extension (Vaibhav preprocesses, Kanishq runs Tejas's script, Manya evaluates):
 data/paysim.csv ─► src/paysim_preprocessing.py ─► src/lightgbm_model/train.py ─► evaluation + SHAP
 ```
 
@@ -95,7 +95,9 @@ cse543-fraud-detection/
 │   │   ├── sequences.py       # [4a] Ishansh (time-ordered windows, window-length study)
 │   │   └── train.py           # [4b] Swati (BiLSTM model)
 │   ├── evaluation.py          # [5] Manya
-│   └── explainability.py      # [6] Rajguru
+│   ├── explainability.py      # [6] Rajguru
+│   ├── checks.py              # [7] Kanishq (checks every shared file)
+│   └── run_all.py             # [8] Kanishq (runs the whole pipeline)
 ├── saved_models/              # trained models (git-ignored)
 ├── results/
 │   ├── predictions/           # <model>_<strategy>.csv: row_id, y_true, y_score (test set)
@@ -132,12 +134,15 @@ python -m src.preprocessing
 python -m src.paysim_preprocessing     # only if you have data/paysim.csv (Vaibhav)
 python -m src.imbalance
 python -m src.lightgbm_model.train
-python -m src.lightgbm_model.train --dataset paysim   # digital-wallet experiment (Manya)
+python -m src.lightgbm_model.train --dataset paysim   # digital-wallet experiment (Kanishq)
 python -m src.bilstm_model.sequences   # window-length study (optional once k is chosen)
 python -m src.bilstm_model.train
 python -m src.evaluation
 python -m src.explainability
 ```
+
+Or run everything in order with `python -m src.run_all`. Run `python -m src.checks` before opening a PR and after
+downloading files from Drive.
 
 ## Work division
 
@@ -148,14 +153,16 @@ python -m src.explainability
 | **Tejas** | LightGBM Model | `src/lightgbm_model/train.py` | Builds and trains LightGBM with each imbalance strategy, tuning and early-stopping on the **validation set**; saves the trained model; writes validation and test predictions to the shared results format. Takes the dataset as a setting so it also runs on PaySim. |
 | **Ishansh** | BiLSTM Sequence Pipeline (Time Series) | `src/bilstm_model/sequences.py` | Builds past-only windows of time-ordered transactions and runs the window-length study (k = 5, 10, 20) on validation to pick k. |
 | **Swati** | BiLSTM Model | `src/bilstm_model/train.py` | Builds and tunes the BiLSTM on Ishansh's windows (not length-1 reshapes), using class weighting for imbalance; saves the trained model; writes validation and test predictions. |
-| **Manya** | Evaluation & Comparison | `src/evaluation.py` | Precision, Recall, F1, ROC-AUC, PR-AUC, and confusion matrices for both models on the identical test set (threshold chosen on validation); comparison tables and charts for the report. Owns the shared results format. Also runs and evaluates the PaySim digital-wallet experiment on Vaibhav's PaySim files. |
+| **Manya** | Evaluation & Comparison | `src/evaluation.py` | Precision, Recall, F1, ROC-AUC, PR-AUC, and confusion matrices for both models on the identical test set (threshold chosen on validation); comparison tables and charts for the report. Owns the shared results format. Also scores the PaySim predictions. Group lead. |
 | **Rajguru** | Explainability (SHAP / LIME) | `src/explainability.py` | SHAP on LightGBM, SHAP or LIME on the BiLSTM; feature-importance plots and a short interpretation. LightGBM SHAP function takes the model and data as inputs so it can be reused on PaySim. |
+| **Kanishq** | Integration & Digital-Wallet Experiment | `src/checks.py`, `src/run_all.py` | Checks the environment installs on Python 3.12; writes the checks everyone runs on shared files and the one-command pipeline run; runs the PaySim LightGBM experiment and makes its SHAP plot. |
 
 ### Order of work
 
 1. **First: Vaibhav, Siddarthan.** Everyone depends on these handoffs; aim for mid-week.
 2. **Then: Tejas, Swati, Ishansh.** Ishansh (windows) and Swati (model) can both start now; agree on the input shape early.
-3. **Last: Manya, Rajguru.** Early in the week, Manya fixes the results format and Rajguru sets up SHAP/LIME on a toy model.
+3. **Any time: Kanishq.** Environment check and `src/checks.py` now; PaySim run once Tejas's script supports `--dataset paysim`.
+4. **Last: Manya, Rajguru.** Early in the week, Manya fixes the results format and Rajguru sets up SHAP/LIME on a toy model.
 
 ## Team rules
 
@@ -175,6 +182,7 @@ python -m src.explainability
 | Swati | `swati-bilstm` |
 | Manya | `manya-evaluation` |
 | Rajguru | `rajguru-explainability` |
+| Kanishq | `kanishq-integration` |
 
 ### Daily git workflow
 

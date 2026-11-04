@@ -128,8 +128,9 @@ We say this in the report rather than presenting it as a breakthrough.
 | **Tejas**<br>LightGBM Model | Builds and trains LightGBM with each imbalance strategy, **tuning and early-stopping on the validation set**, and saves each trained model (the original never saved models). Writes the script so it takes the dataset (ULB or PaySim) as a setting, so it can also train on PaySim (§4). | Trained LightGBM models plus their predictions on the validation and fixed test sets, in the shared results format. |
 | **Swati**<br>BiLSTM Model | Builds, tunes, and trains the BiLSTM model on Ishansh's time-ordered windows (see Methodology §3), not the original's length-1 reshape. Uses **class weighting** for imbalance; tunes and early-stops on the validation set; saves the trained model. | Trained BiLSTM plus validation and test predictions in the shared results format. |
 | **Ishansh**<br>BiLSTM Sequence Pipeline (Time Series) | Builds the time-series side of the BiLSTM: sorts transactions by time, creates **past-only windows** (previous k transactions + the current one), assigns each window to train/validation/test, and runs a **window-length study** (k = 5, 10, 20) on the validation set to choose k. | Reusable sequence-building code Swati trains on, plus a window-length comparison table that justifies our choice of k in the report. |
-| **Manya**<br>Evaluation & Comparison | Defines the shared results format. Takes both models' predictions on the identical test set and computes Precision, Recall, F1, ROC-AUC, PR-AUC, and confusion matrices, with the decision threshold **chosen on the validation set**. Verifies both models were scored on the same test rows. **Also runs the digital-wallet extension (§4):** runs the LightGBM script on Vaibhav's PaySim files and evaluates the result. | The final comparison tables and figures for the report and presentation, led by PR-AUC (the most informative metric at 0.17% fraud), plus the PaySim results table and SHAP plot. |
+| **Manya**<br>Evaluation & Comparison | Defines the shared results format. Takes both models' predictions on the identical test set and computes Precision, Recall, F1, ROC-AUC, PR-AUC, and confusion matrices, with the decision threshold **chosen on the validation set**. Verifies both models were scored on the same test rows. Also scores Kanishq's PaySim predictions. Leads the group and reviews and merges PRs. | The final comparison tables and figures for the report and presentation, led by PR-AUC (the most informative metric at 0.17% fraud), plus the PaySim results table. |
 | **Rajguru**<br>Explainability (SHAP / LIME) | Applies SHAP to LightGBM, and LIME (or SHAP's KernelExplainer) to the BiLSTM, to explain which features drive fraud flags. Writes the LightGBM SHAP function so it takes the model and data file as inputs, so it can be reused on PaySim. | Feature-importance plots plus a short interpretation, including whether the two models rely on the same features. This is our proposal's interpretability promise, absent from the repo. |
+| **Kanishq**<br>Integration & Digital-Wallet Experiment | **(1) Environment:** installs `requirements.txt` in a fresh Python 3.12 environment, fixes or reports any problems, and helps teammates with setup. **(2) Checks:** writes `src/checks.py`, which verifies every shared file against `src/config.py` (row counts, columns, no overlap between splits, prediction format). **(3) Full run:** writes `src/run_all.py`, which runs the whole pipeline in order. **(4) Digital-wallet extension (§4):** runs Tejas's LightGBM script on Vaibhav's PaySim files and makes the PaySim SHAP plot with Rajguru's function. | Checks everyone runs before opening a PR, a one-command end-to-end run, and the trained PaySim model, predictions, and SHAP plot. |
 
 ### How the processed data reaches everyone
 
@@ -158,8 +159,8 @@ it's regenerated.
 |---|---|---|---|
 | `train`, `val`, `test` and `paysim_*` `.parquet` | Vaibhav | Everyone | Drive: `processed/` |
 | `train_<strategy>.parquet`, `class_weights.json` | Siddarthan | Tejas, Swati | Drive: `processed/` |
-| Trained models from `saved_models/` | Tejas, Swati, Manya (PaySim) | Rajguru, Manya | Drive: `saved_models/` |
-| Prediction CSVs from `results/predictions/` | Tejas, Swati, Manya (PaySim) | Manya | Git, through your PR |
+| Trained models from `saved_models/` | Tejas, Swati, Kanishq (PaySim) | Rajguru, Kanishq | Drive: `saved_models/` |
+| Prediction CSVs from `results/predictions/` | Tejas, Swati, Kanishq (PaySim) | Manya | Git, through your PR |
 
 ## Plan for the coming week
 
@@ -173,6 +174,10 @@ weights. Nothing else can be finalized until these two handoffs are done, so aim
 is the hardest build, so it's split in two: Ishansh builds the time-ordered windows and Swati builds the model. Both
 can start now: Ishansh on the raw data sorted by time, Swati on a first version of the model, so the window-length
 study can run as soon as both pieces exist. Agree on the input shape early.
+
+**Any time: Kanishq.** The environment check and `src/checks.py` can start now, since the processed data is ready.
+`src/run_all.py` comes together as modules land, and the PaySim run starts once Tejas's script supports
+`--dataset paysim`.
 
 **Last: Manya and Rajguru.** Evaluation and explainability both need the trained models, so these come toward the end
 of the week. In the meantime, Manya sets up the shared results format so both models write predictions the same way,
@@ -219,3 +224,6 @@ Then we assemble the results into the report and presentation.
    the threshold can be chosen on validation, separated PaySim's files from ULB's, gave Ishansh a separate
    module file, removed the BiLSTM no-weighting baseline, defined how every file is shared, and moved to one branch
    per person.
+9. **Kanishq joined the group** and owns integration (environment check, `src/checks.py`, `src/run_all.py`) and the
+   PaySim experiment run and SHAP plot, which moved from Manya. Manya still scores the PaySim predictions and leads
+   the group.

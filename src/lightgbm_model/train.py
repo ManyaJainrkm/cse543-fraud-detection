@@ -2,7 +2,7 @@
 MODULE 3: LightGBM Model
 OWNER: Tejas
 RUN:   python -m src.lightgbm_model.train                    (ULB, every strategy)
-       python -m src.lightgbm_model.train --dataset paysim   (PaySim, class_weight only; Manya runs this)
+       python -m src.lightgbm_model.train --dataset paysim   (PaySim, class_weight only; Kanishq runs this)
 RUNS THIRD: needs Vaibhav's split and Siddarthan's balanced training sets.
 
 GOAL
