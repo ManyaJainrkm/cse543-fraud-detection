@@ -1,3 +1,14 @@
+"""
+LightGBM fraud model (Tejas).
+
+Trains one LightGBM per imbalance strategy, tunes and early-stops on validation PR-AUC,
+saves each model to saved_models/ and writes val and test predictions to results/predictions/.
+
+Run from the repo root:
+    python -m src.lightgbm_model.train                    ULB, all four strategies
+    python -m src.lightgbm_model.train --dataset paysim   PaySim, class_weight only
+"""
+
 import argparse
 import itertools
 import json
