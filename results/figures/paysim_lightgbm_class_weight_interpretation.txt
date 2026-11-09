@@ -1,0 +1,23 @@
+LightGBM SHAP Interpretation
+============================
+
+Top features by mean absolute SHAP value:
+
+1. oldbalanceOrg: 3.166681
+2. type_PAYMENT: 2.828745
+3. newbalanceOrig: 2.262146
+4. newbalanceDest: 2.210120
+5. type_CASH_IN: 2.130994
+6. amount: 1.271413
+7. oldbalanceDest: 0.825469
+8. type_CASH_OUT: 0.565632
+9. step: 0.456124
+10. type_TRANSFER: 0.099891
+
+Interpretation:
+The features above have the largest average absolute contribution to the LightGBM model output in the sampled test transactions.
+
+For individual fraud cases, the corresponding waterfall plots show which features push the prediction toward or away from the fraud class.
+
+Note:
+The final report should compare these LightGBM drivers with the BiLSTM explanation results once the BiLSTM explainability implementation is complete.
