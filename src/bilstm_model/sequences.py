@@ -83,20 +83,22 @@ def load_all_splits():
 
 
 
+
 def build_sequences(df, window: int):
     """
-    Build past-only transaction sequences for the BiLSTM.
+    Build time-ordered sequences with zero-padding at the start.
 
     Each sequence contains the previous 'window'
     transactions plus the current transaction.
 
-    The label and row_id belong to the last transaction.
+    Early transactions are padded with zeros so that
+    every transaction receives a prediction window.
     """
 
     if window < 1:
         raise ValueError("Window length must be at least 1.")
 
-    # Columns that must not be used for training
+    # Columns excluded from model input
     excluded_columns = [
         "row_id",
         "Time_raw",
@@ -104,13 +106,12 @@ def build_sequences(df, window: int):
         "split"
     ]
 
-    # Select the feature columns
+    # Select only the transaction features
     feature_columns = [
         col for col in df.columns
         if col not in excluded_columns
     ]
 
-    # Convert the data into NumPy arrays
     features = df[feature_columns].to_numpy(
         dtype=np.float32
     )
@@ -119,36 +120,42 @@ def build_sequences(df, window: int):
     row_ids = df["row_id"].to_numpy()
     splits = df["split"].to_numpy()
 
-    # Create all overlapping windows using a view
+    # Add zero rows before the first transaction
+    # This gives early transactions enough history
+    padded_features = np.pad(
+        features,
+        pad_width=((window, 0), (0, 0)),
+        mode="constant",
+        constant_values=0
+    )
+
     from numpy.lib.stride_tricks import sliding_window_view
 
+    # Build overlapping windows from padded features
     all_windows = sliding_window_view(
-        features,
+        padded_features,
         window_shape=window + 1,
         axis=0
     )
 
-    # Move axes into the shape required by the BiLSTM
+    # Shape: (n_transactions, window + 1, n_features)
     all_windows = np.moveaxis(all_windows, -1, 1)
 
-    # Each window belongs to its final transaction
-    end_labels = labels[window:]
-    end_row_ids = row_ids[window:]
-    end_splits = splits[window:]
-
-    # Separate the windows into their original splits
+    # Every transaction now gets a window
+    # Keep the label and row_id of its final transaction
     results = {}
 
     for split_name in ["train", "val", "test"]:
-        mask = end_splits == split_name
+        mask = splits == split_name
 
         results[split_name] = (
             all_windows[mask],
-            end_labels[mask],
-            end_row_ids[mask]
+            labels[mask],
+            row_ids[mask]
         )
 
     return results
+
 
 
 
