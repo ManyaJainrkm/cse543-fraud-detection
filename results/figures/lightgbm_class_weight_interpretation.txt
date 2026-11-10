@@ -1,0 +1,23 @@
+LightGBM SHAP Interpretation
+============================
+
+Top features by mean absolute SHAP value:
+
+1. V4: 3.183127
+2. V12: 1.721620
+3. V11: 1.538869
+4. V14: 1.266484
+5. V8: 1.105354
+6. V1: 1.080828
+7. V10: 1.038150
+8. V3: 0.977685
+9. V26: 0.832453
+10. V16: 0.795748
+
+Interpretation:
+The features above have the largest average absolute contribution to the LightGBM model output in the sampled test transactions.
+
+For individual fraud cases, the corresponding waterfall plots show which features push the prediction toward or away from the fraud class.
+
+Note:
+The final report should compare these LightGBM drivers with the BiLSTM explanation results once the BiLSTM explainability implementation is complete.
