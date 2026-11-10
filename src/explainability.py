@@ -16,7 +16,7 @@ WHAT THIS MODULE IMPLEMENTS
        - Reusable for both ULB and PaySim
 
     2. BiLSTM:
-       - Placeholder until Swati's final model/input shape is available.
+       - SHAP GradientExplainer per feature and per time step in the window
 """
 
 from pathlib import Path
@@ -573,21 +573,76 @@ def explain_lightgbm(
 # BiLSTM SHAP / LIME
 # ---------------------------------------------------------------------
 
-def explain_bilstm() -> None:
+def explain_bilstm(background_size: int = 200, sample_size: int = SHAP_SAMPLE_SIZE) -> None:
     """
-    BiLSTM explainability will be implemented after the final BiLSTM
-    model and sequence input shape are available.
+    SHAP explanation of the BiLSTM, per feature and per time step.
 
-    The project specification requires a 3-D input:
-        (n_windows, k + 1, n_features)
-
-    LIME on flattened windows or SHAP KernelExplainer are the intended
-    approaches.
+    The BiLSTM takes (k + 1, n_features) windows, so TreeExplainer does not apply.
+    GradientExplainer estimates Shapley values from gradients against a background
+    of training windows; it is much faster than KernelExplainer or LIME on a
+    (k + 1) x 30 input. Explains a random sample of test windows plus every
+    fraudulent test window, then saves:
+        bilstm_shap_importance.png   feature importance and importance by time step
+        results/metrics/bilstm_shap_summary.json
     """
-    raise NotImplementedError(
-        "BiLSTM explainability requires the completed BiLSTM model "
-        "and confirmed sequence input shape."
-    )
+    import json
+
+    import keras
+    import numpy as np
+
+    from src.bilstm_model.sequences import build_sequences, load_all_splits
+    from src.bilstm_model.train import chosen_k
+
+    k = chosen_k()
+    model = keras.models.load_model(config.model_file(config.BILSTM, "class_weight", "keras"))
+    frame = load_all_splits()
+    features = [c for c in frame.columns if c not in ("row_id", "Time_raw", config.TARGET, "split")]
+    sequences = build_sequences(frame, k)
+    X_train = sequences["train"][0]
+    X_test, y_test, _ = sequences["test"]
+
+    keras.utils.set_random_seed(config.RANDOM_STATE)  # GradientExplainer samples internally
+    rng = np.random.default_rng(config.RANDOM_STATE)
+    background = X_train[rng.choice(len(X_train), background_size, replace=False)]
+    sample = rng.choice(len(X_test), sample_size, replace=False)
+    frauds = np.where(y_test == 1)[0]
+    windows = np.concatenate([X_test[sample], X_test[frauds]])
+
+    values = np.asarray(shap.GradientExplainer(model, background).shap_values(windows)).reshape(windows.shape)
+    sample_values, fraud_values = values[:sample_size], values[sample_size:]
+
+    by_feature = pd.Series(np.abs(sample_values).sum(axis=1).mean(axis=0), index=features)
+    by_feature = by_feature.sort_values(ascending=False)
+    by_step = np.abs(sample_values).sum(axis=2).mean(axis=0)
+    fraud_current = pd.Series(fraud_values[:, -1, :].mean(axis=0), index=features).sort_values()
+
+    summary = {
+        "k": k,
+        "top_features": by_feature.head(10).round(4).to_dict(),
+        "by_step": by_step.round(4).tolist(),
+        "share_current_transaction": round(float(by_step[-1] / by_step.sum()), 3),
+        "fraud_current_mean_shap_most_negative": fraud_current.head(5).round(4).to_dict(),
+        "fraud_current_mean_shap_most_positive": fraud_current.tail(5).round(4).to_dict(),
+    }
+    config.METRICS_DIR.mkdir(parents=True, exist_ok=True)
+    (config.METRICS_DIR / "bilstm_shap_summary.json").write_text(json.dumps(summary, indent=2))
+
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
+    top = by_feature.head(15)[::-1]
+    axes[0].barh(top.index, top.values, color="#4C72B0")
+    axes[0].set_xlabel("mean |SHAP|, summed over the window")
+    axes[0].set_title("BiLSTM: feature importance")
+    positions = np.arange(-k, 1)
+    axes[1].bar(positions, by_step, color=["#DD8452" if p == 0 else "#4C72B0" for p in positions])
+    axes[1].set_xlabel("position in window (0 = transaction being scored)")
+    axes[1].set_ylabel("mean |SHAP|, summed over features")
+    axes[1].set_title("BiLSTM: importance by time step")
+    plt.tight_layout()
+    config.FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+    plt.savefig(config.FIGURES_DIR / "bilstm_shap_importance.png", dpi=200)
+    plt.close()
+    print(f"BiLSTM SHAP: top features {list(by_feature.head(5).index)}, "
+          f"current transaction share {summary['share_current_transaction']:.0%}")
 
 
 # ---------------------------------------------------------------------
@@ -595,12 +650,7 @@ def explain_bilstm() -> None:
 # ---------------------------------------------------------------------
 
 def main() -> None:
-    """
-    Run the LightGBM explainability analysis.
-
-    We intentionally do not call explain_bilstm() yet because the
-    BiLSTM training implementation is not complete.
-    """
+    """Run the LightGBM and BiLSTM explainability analyses."""
 
     explain_lightgbm(
         config.model_file(
@@ -610,6 +660,7 @@ def main() -> None:
         config.TEST_FILE,
         "lightgbm_class_weight",
     )
+    explain_bilstm()
 
 
 if __name__ == "__main__":
