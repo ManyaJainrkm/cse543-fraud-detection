@@ -14,6 +14,20 @@ demo/run_demo.sh
 Then open http://localhost:8501. The first start takes about 20 seconds; after that every tab responds
 instantly.
 
+### Public link
+
+Current link (temporary): https://curve-brass-buzz-oil.trycloudflare.com
+
+To share the running demo outside your laptop, open a Cloudflare quick tunnel in a second terminal:
+
+```bash
+cloudflared tunnel --url http://localhost:8501
+```
+
+It prints a `https://<random words>.trycloudflare.com` address; no account is needed. The link works only while the
+demo and the tunnel keep running on that laptop, and each restart gives a new address, so update the link above
+when it changes.
+
 `run_demo.sh` uses the Python environment in `~/.venvs/cse543-demo` if it exists, otherwise the
 project's `.venv`. Besides `requirements.txt`, the demo needs two packages:
 
