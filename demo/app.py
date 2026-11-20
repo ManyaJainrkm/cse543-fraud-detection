@@ -32,7 +32,7 @@ MODELS = {
 }
 K = 20  # window length chosen on validation
 
-st.set_page_config(page_title="Fraud Detection Demo", page_icon="🛡️", layout="wide")
+st.set_page_config(page_title="Fraud Detection Demo", page_icon=":material/shield:", layout="wide")
 st.markdown("""
 <style>
 .block-container {padding-top: 1.6rem; padding-bottom: 1rem;}
@@ -40,11 +40,23 @@ div[data-testid="stMetric"] {background: #F4F6F9; border-radius: 12px; padding: 
 div[data-testid="stMetricValue"] {font-size: 1.9rem;}
 button[data-baseweb="tab"] p {font-size: 1.02rem; font-weight: 600;}
 .owner {color: #8D99AE; font-size: 0.95rem; margin-top: -0.6rem; margin-bottom: 0.8rem;}
-.verdict {border-radius: 14px; padding: 18px 22px; color: white; font-size: 1.6rem; font-weight: 700;}
+.verdict {border-radius: 8px; padding: 14px 18px; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.04em;
+         border: 1px solid; border-left-width: 6px;}
+.tag {display: inline-block; border-radius: 4px; padding: 1px 8px; font-size: 0.8rem; font-weight: 700;
+     letter-spacing: 0.03em;}
+.tag.red {background: #FDECEE; color: #B5222E;}
+.tag.amber {background: #FEF3E8; color: #A65A12;}
+.tag.teal {background: #E6F4F1; color: #1B6B61;}
+.tag.grey {background: #EEF0F3; color: #5C677D;}
+table.grid {width: 100%; border-collapse: collapse; font-size: 0.93rem;}
+table.grid th {text-align: left; color: #8D99AE; font-weight: 600; padding: 6px 10px; border-bottom: 2px solid #E9ECEF;}
+table.grid td {padding: 7px 10px; border-bottom: 1px solid #F0F2F5; color: #14213D;}
+table.grid tr.section td {font-weight: 700; color: #5C677D; background: #F7F8FA; padding-top: 9px;}
+table.grid td.num {font-variant-numeric: tabular-nums; white-space: nowrap;}
+.tag {white-space: nowrap;}
 .flow {display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 4px 0 14px 0;}
 .flow div.box {background: #F4F6F9; border-radius: 10px; padding: 10px 14px; font-weight: 600; color: #14213D;}
 .flow span {color: #8D99AE; font-size: 1.3rem;}
-.check {padding: 8px 12px; border-radius: 8px; margin-bottom: 6px; background: #F4F6F9;}
 </style>""", unsafe_allow_html=True)
 
 
@@ -104,7 +116,7 @@ def owner(text: str):
 
 
 # ---------------------------------------------------------------- header
-st.title("🛡️ Payment Fraud Detection: Live Demo")
+st.title("Payment Fraud Detection: Live Demo")
 st.caption("CSE 543 Information Assurance · Group 4 · ULB credit card data (284,807 transactions) "
            "and PaySim digital-wallet data · LightGBM and BiLSTM with SHAP explanations")
 
@@ -236,14 +248,19 @@ with tabs[2]:
                                                               "value": LIVE_THRESHOLD * 100}}))
             st.plotly_chart(style(fig, 250), key="gauge")
         with b:
-            colour = RED if alert else TEAL
-            st.markdown(f"<div class='verdict' style='background:{colour}'>{'🚨 ALERT' if alert else '✅ APPROVE'}</div>",
-                        unsafe_allow_html=True)
+            look = ("#B5222E", "#FDECEE", "DECLINE AND ALERT") if alert else ("#1B6B61", "#E6F4F1", "APPROVE")
+            st.markdown(f"<div class='verdict' style='color:{look[0]}; background:{look[1]}; border-color:{look[0]}'>"
+                        f"{look[2]}</div>", unsafe_allow_html=True)
             st.write("")
-            st.markdown(f"**Transaction** `row_id {int(row['row_id'])}` · {clock(row['Time_raw'])} · "
-                        f"€{row['Amount_raw']:,.2f}  \n"
-                        f"**Actually:** {'🔴 fraud' if row['Class'] == 1 else '🟢 legitimate'}  \n"
-                        f"Scored in {elapsed:.1f} ms · threshold {LIVE_THRESHOLD:.3f} (chosen on validation)")
+            actual = "<span class='tag red'>FRAUD</span>" if row["Class"] == 1 else "<span class='tag teal'>LEGITIMATE</span>"
+            st.markdown(f"<table class='grid'>"
+                        f"<tr><td>Transaction</td><td class='num'>row_id {int(row['row_id'])}</td></tr>"
+                        f"<tr><td>Time</td><td class='num'>{clock(row['Time_raw'])}</td></tr>"
+                        f"<tr><td>Amount</td><td class='num'>€{row['Amount_raw']:,.2f}</td></tr>"
+                        f"<tr><td>Actual label</td><td>{actual}</td></tr>"
+                        f"<tr><td>Scoring time</td><td class='num'>{elapsed:.1f} ms</td></tr>"
+                        f"<tr><td>Threshold</td><td class='num'>{LIVE_THRESHOLD:.3f} (chosen on validation)</td></tr>"
+                        f"</table>", unsafe_allow_html=True)
         st.caption(f"Live scoring uses the selected configuration retrained on this laptop "
                    f"({meta['live_model']['trees']} trees, test PR-AUC {meta['live_model']['test_pr_auc']:.3f}); "
                    f"the reported model ({THRESHOLD_PR_AUC['lgbm_class_weight']:.4f}) was trained on another "
@@ -326,19 +343,19 @@ with tabs[4]:
 
 # ---------------------------------------------------------------- 6 live monitor
 with tabs[5]:
-    owner("Presented by Manya · module: evaluation (src/evaluation.py) · replay of the 56,962 test transactions "
-          "in time order, scored by the reported models")
+    owner("Presented by Manya · module: evaluation (src/evaluation.py) · the 56,962 held-out test transactions "
+          "replayed in time order, with each model's scores from the evaluation")
     ctl = st.columns([1.4, 1, 1, 1, 2])
     monitor_model = ctl[0].selectbox("Model", ["LightGBM, class weighting", "BiLSTM, class weighting"], key="mon_model")
     speed = ctl[4].select_slider("Speed (transactions per second)", [200, 600, 1500, 4000], value=1500, key="speed")
     state = st.session_state
     state.setdefault("pos", 0)
     state.setdefault("running", False)
-    if ctl[1].button("▶ Start", type="primary", width="stretch"):
+    if ctl[1].button("Start", type="primary", width="stretch"):
         state.running = True
-    if ctl[2].button("⏸ Pause", width="stretch"):
+    if ctl[2].button("Pause", width="stretch"):
         state.running = False
-    if ctl[3].button("↺ Reset", width="stretch"):
+    if ctl[3].button("Reset", width="stretch"):
         state.running, state.pos = False, 0
 
     @st.fragment(run_every=0.5 if state.running else None)
@@ -354,6 +371,13 @@ with tabs[5]:
         tp = int(flagged["Class"].sum())
         fp = len(flagged) - tp
         missed = int(seen["Class"].sum()) - tp
+        status = ("Running" if state.running else
+                  "Finished" if state.pos >= len(test) else "Paused" if state.pos else "Ready")
+        st.markdown(f"<div class='owner' style='margin-top:0'>Status: <b style='color:{NAVY}'>{status}</b> · "
+                    f"Transaction time: <b style='color:{NAVY}'>"
+                    f"{clock(seen['Time_raw'].iloc[-1]) if len(seen) else 'Day 1, 00:00'}</b> · "
+                    f"{state.pos:,} of {len(test):,} test transactions · alert threshold {threshold:.3f} "
+                    f"(chosen on validation)</div>", unsafe_allow_html=True)
         m = st.columns(5)
         m[0].metric("Processed", f"{len(seen):,}")
         m[1].metric("Alerts raised", f"{len(flagged):,}")
@@ -371,18 +395,22 @@ with tabs[5]:
             fig.add_hline(y=threshold, line=dict(color=NAVY, dash="dash"), annotation_text="alert threshold")
             fig.update_yaxes(type="log", title="Fraud score (log)", range=[-6, 0.1])
             fig.update_xaxes(title="Hours since start of data")
-            fig.update_layout(title=f"Last 3,000 transactions · {clock(seen['Time_raw'].iloc[-1]) if len(seen) else 'not started'}")
-            st.plotly_chart(style(fig, 380), key="mon_chart")
+            fig.update_layout(title="Fraud score of the last 3,000 transactions")
+            st.plotly_chart(style(fig, 400), key="mon_chart")
         with right:
-            st.markdown("**Alert queue** (newest first)")
-            feed = flagged.iloc[::-1].head(9)
-            if feed.empty:
-                st.caption("No alerts yet. Press Start.")
-            for _, r in feed.iterrows():
-                good = r["Class"] == 1
-                st.markdown(f"<div class='check' style='border-left:0'>{'🔴' if good else '🟡'} "
-                            f"<b>{clock(r['Time_raw'])}</b> · €{r['Amount_raw']:,.2f} · score {r[key]:.3f} · "
-                            f"{'fraud confirmed' if good else 'false alarm'}</div>", unsafe_allow_html=True)
+            st.markdown("**Alert queue**, newest first")
+            outcome = {1: "<span class='tag red'>CONFIRMED FRAUD</span>",
+                       0: "<span class='tag amber'>FALSE ALARM</span>"}
+            rows_html = "".join(
+                f"<tr><td class='num'>{clock(r.Time_raw)}</td><td class='num'>€{r.Amount_raw:,.2f}</td>"
+                f"<td class='num'>{getattr(r, key):.3f}</td><td>{outcome[int(r.Class)]}</td></tr>"
+                for r in flagged.iloc[::-1].head(10).itertuples())
+            if not rows_html:
+                rows_html = "<tr><td colspan='4' style='color:#8D99AE'>No alerts yet. Press Start.</td></tr>"
+            st.markdown(f"<table class='grid'><tr><th>Time</th><th>Amount</th><th>Score</th><th>Outcome</th></tr>"
+                        f"{rows_html}</table>", unsafe_allow_html=True)
+            st.caption("Outcome comes from the dataset's label, which a bank would learn later from the "
+                       "cardholder or an analyst.")
 
     monitor()
 
@@ -460,7 +488,9 @@ with tabs[7]:
         st.plotly_chart(style(fig, 470), key="waterfall")
     with right:
         st.metric("Model's fraud probability", f"{probability:.1%}")
-        st.markdown("🔴 pushes toward **fraud** · 🟢 pushes toward **legitimate**")
+        st.markdown(f"<span style='color:{RED}; font-weight:700'>Red</span> pushes toward fraud · "
+                    f"<span style='color:{TEAL}; font-weight:700'>green</span> pushes toward legitimate",
+                    unsafe_allow_html=True)
         st.caption("V1-V28 are anonymized principal components (PCA), so they tell us *which* signals matter "
                    "but not their business meaning.")
         bil = json.loads((DATA / "bilstm_shap_summary.json").read_text())
@@ -477,40 +507,45 @@ with tabs[8]:
     owner("Presented by Kanishq · modules: checks and one-command run (src/checks.py, src/run_all.py)")
     left, right = st.columns([1.3, 1])
     with left:
-        st.subheader("Integrity checks, run live")
-        if st.button("Run checks", type="primary"):
-            checks = []
+        st.subheader("Can the reported results be trusted?")
+        st.markdown("Eight people built this pipeline and passed files to each other. Before any metric is "
+                    "reported, these checks recompute the key facts from the shared files: the split is the "
+                    "agreed one, no test transaction leaked into training, every model scored the full test "
+                    "set, and the numbers in the report reproduce exactly.")
+        if st.button("Run integrity checks", type="primary"):
             started = time.perf_counter()
-            with st.status("Checking the shared files...", expanded=True) as status:
-                for name, (rows, frauds) in EXPECTED.items():
-                    part = stream[stream["split"] == name]
-                    ok = len(part) == rows and int(part["Class"].sum()) == frauds
-                    checks.append((ok, f"{name}: {len(part):,} rows and {int(part['Class'].sum())} frauds "
-                                       f"(expected {rows:,} / {frauds})"))
-                    time.sleep(0.25)
-                ok = stream["row_id"].is_unique and len(stream) == 284_807
-                checks.append((ok, "No transaction appears in two splits (284,807 unique row_ids)"))
-                for label_, key in MODELS.items():
-                    scores = test[key]
-                    ok = scores.notna().all() and scores.between(0, 1).all() and len(scores) == 56_962
-                    checks.append((ok, f"{label_}: all 56,962 test rows scored, scores in [0, 1]"))
-                    time.sleep(0.15)
-                for row_ in comparison.itertuples():
-                    pred = test[row_.key] >= row_.threshold
-                    tp = int((pred & (test["Class"] == 1)).sum())
-                    fp = int((pred & (test["Class"] == 0)).sum())
-                    ok = (tp, fp) == (row_.tp, row_.fp)
-                    checks.append((ok, f"Reported {row_.model} / {row_.strategy}: TP {tp}, FP {fp} reproduce "
-                                       f"from the predictions"))
-                for ok, text in checks:
-                    st.markdown(f"<div class='check'>{'✅ PASS' if ok else '❌ FAIL'} · {text}</div>",
-                                unsafe_allow_html=True)
-                passed = sum(ok for ok, _ in checks)
-                status.update(label=f"{passed} of {len(checks)} checks passed in "
-                                    f"{time.perf_counter() - started:.1f} s",
-                              state="complete" if passed == len(checks) else "error")
-        st.caption("The full versions live in src/checks.py (file formats, overlaps, counts) and "
-                   "src/run_all.py runs all ten pipeline steps with one command.")
+            sections = []
+            split_names = {"train": "Training set", "val": "Validation set", "test": "Test set"}
+            rows_ = []
+            for name, (rows, frauds) in EXPECTED.items():
+                part = stream[stream["split"] == name]
+                found = (len(part), int(part["Class"].sum()))
+                rows_.append((f"{split_names[name]}: transactions / frauds", f"{rows:,} / {frauds}",
+                              f"{found[0]:,} / {found[1]}", found == (rows, frauds)))
+            overlap = len(stream) - stream["row_id"].nunique()
+            rows_.append(("Transactions in more than one set (leakage)", "0", f"{overlap}", overlap == 0))
+            sections.append(("1. Shared data split", rows_))
+            rows_ = []
+            for label_, key in MODELS.items():
+                scores = test[key]
+                ok = bool(scores.notna().all() and scores.between(0, 1).all() and len(scores) == 56_962)
+                rows_.append((f"{label_}: test transactions scored", "56,962, all between 0 and 1",
+                              f"{int(scores.notna().sum()):,}, range {scores.min():.4f} to {scores.max():.4f}", ok))
+            sections.append(("2. Model outputs", rows_))
+            rows_ = []
+            names = {"class_weight": "class weighting", "smote": "SMOTE", "none": "no resampling",
+                     "undersample": "undersampling"}
+            for row_ in comparison.itertuples():
+                pred = test[row_.key] >= row_.threshold
+                tp = int((pred & (test["Class"] == 1)).sum())
+                fp = int((pred & (test["Class"] == 0)).sum())
+                rows_.append((f"{'LightGBM' if row_.model == 'lightgbm' else 'BiLSTM'}, {names[row_.strategy]}: "
+                              f"frauds caught / false alarms", f"{row_.tp} / {row_.fp} (report)",
+                              f"{tp} / {fp}", (tp, fp) == (row_.tp, row_.fp)))
+            sections.append(("3. Reported results reproduce", rows_))
+            st.session_state["checks"] = (sections, time.perf_counter() - started)
+        st.caption("The full checks are in src/checks.py (file formats, overlaps, counts); src/run_all.py runs "
+                   "the whole pipeline with one command.")
     with right:
         st.subheader("Digital wallet extension (PaySim)")
         pay = pd.read_csv(DATA / "paysim_results.csv").iloc[0]
@@ -519,6 +554,22 @@ with tabs[8]:
         c[1].metric("Precision", f"{pay['precision']:.1%}")
         c = st.columns(2)
         c[0].metric("Frauds caught", f"{int(pay['tp'])} / {int(pay['tp'] + pay['fn'])}")
-        c[1].metric("False alarms", f"{int(pay['fp'])} of {int(pay['fp'] + pay['tn']):,}")
+        c[1].metric("False alarms", f"{int(pay['fp'])}", help=f"Out of {int(pay['fp'] + pay['tn']):,} legitimate "
+                                                                  f"test transactions")
         st.caption("LightGBM with class weighting on a 1,000,000-transaction stratified sample of PaySim "
                    "mobile-money data. Strongest signals: origin account balance and transaction type.")
+    if "checks" in st.session_state:
+        sections, _ = st.session_state["checks"]
+        total = sum(len(r) for _, r in sections)
+        passed = sum(ok for _, r in sections for *_, ok in r)
+        badge = {True: "<span class='tag teal'>VERIFIED</span>", False: "<span class='tag red'>MISMATCH</span>"}
+        body = ""
+        for title, rows_ in sections:
+            body += f"<tr class='section'><td colspan='4'>{title}</td></tr>"
+            body += "".join(f"<tr><td>{check}</td><td class='num'>{exp}</td><td class='num'>{found}</td>"
+                            f"<td>{badge[bool(ok)]}</td></tr>" for check, exp, found, ok in rows_)
+        colour = TEAL if passed == total else RED
+        st.markdown(f"<p style='color:{colour}; font-weight:700; margin:14px 0 6px'>{passed} of {total} checks "
+                    f"verified</p>"
+                    f"<table class='grid'><tr><th>Check</th><th>Expected</th><th>Found</th><th>Status</th></tr>"
+                    f"{body}</table>", unsafe_allow_html=True)
