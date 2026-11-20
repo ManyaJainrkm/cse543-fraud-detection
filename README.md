@@ -150,6 +150,10 @@ An interactive browser demo of the whole pipeline, used in the final presentatio
 strategies, both models scoring transactions, a live alert monitor, the threshold trade-off, SHAP explanations and
 the integrity checks. Every reported number in it is computed from the committed predictions.
 
+**Public link (temporary):** https://curve-brass-buzz-oil.trycloudflare.com. It is served from Manya's laptop
+through a Cloudflare quick tunnel, so it works only while that demo is running, and the address changes each time
+the tunnel restarts.
+
 ```bash
 pip install streamlit plotly
 demo/run_demo.sh          # then open http://localhost:8501
