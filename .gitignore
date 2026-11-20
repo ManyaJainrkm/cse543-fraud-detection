@@ -14,6 +14,9 @@ data/processed/*
 saved_models/*
 !saved_models/.gitkeep
 
+# ---------- Demo data bundle (rebuilt by demo/build_demo_data.py) ----------
+demo/data/
+
 # ---------- Large intermediate arrays ----------
 *.npy
 *.npz

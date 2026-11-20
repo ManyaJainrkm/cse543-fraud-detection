@@ -144,6 +144,19 @@ python -m src.explainability
 Or run everything in order with `python -m src.run_all`. Run `python -m src.checks` before opening a PR and after
 downloading files from Drive.
 
+## Live demo
+
+An interactive browser demo of the whole pipeline, used in the final presentation: the data, the imbalance
+strategies, both models scoring transactions, a live alert monitor, the threshold trade-off, SHAP explanations and
+the integrity checks. Every reported number in it is computed from the committed predictions.
+
+```bash
+pip install streamlit plotly
+demo/run_demo.sh          # then open http://localhost:8501
+```
+
+See [demo/README.md](demo/README.md) for what each tab shows, who presents it, and where its numbers come from.
+
 ## Work division
 
 | Member | Role | Module | Deliverable |
