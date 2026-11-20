@@ -14,6 +14,7 @@ Run from the repo root:
 
 import io
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -27,7 +28,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "demo" / "data"
+OUT = Path(os.environ.get("DEMO_DATA") or ROOT / "demo" / "data")
 RANDOM_STATE, TEST_SIZE, VAL_SIZE = 42, 0.20, 0.25            # src/config.py
 FEATURES = ["Time", *[f"V{i}" for i in range(1, 29)], "Amount"]
 SELECTED = {"num_leaves": 15, "learning_rate": 0.1, "min_child_samples": 20}   # report Table 11
