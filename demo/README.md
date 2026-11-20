@@ -21,12 +21,14 @@ project's `.venv`. Besides `requirements.txt`, the demo needs two packages:
 pip install streamlit plotly
 ```
 
-If `demo/data/` is missing, the script builds it first (about 20 seconds; needs `creditcard.csv`
-in `data/` or in `~/Downloads`).
+If the data bundle is missing, the script builds it first (about a minute; needs `creditcard.csv`
+in `data/` or in `~/Downloads`). The bundle goes in `~/.cse543-demo/data`, outside the repo, so
+iCloud or other folder sync can't offload it before a presentation. To keep it somewhere else, set
+`DEMO_DATA` to that folder.
 
 ## Where the numbers come from
 
-The demo reads only the small bundle in `demo/data/`, built by `demo/build_demo_data.py`:
+The demo reads only the small data bundle (about 57 MB), built by `demo/build_demo_data.py`:
 
 | Source | Used for | How it is checked |
 |---|---|---|
@@ -56,6 +58,6 @@ the committed predictions, not from the live model.
 ## Files
 
 - `app.py`: the app
-- `build_demo_data.py`: builds `demo/data/`
+- `build_demo_data.py`: builds the data bundle (in `$DEMO_DATA`, or `demo/data/` if that isn't set)
 - `run_demo.sh`: starts the app (builds the data first if needed)
 - `.streamlit/config.toml`: colors and port

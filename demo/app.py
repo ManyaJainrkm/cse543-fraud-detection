@@ -8,6 +8,7 @@ selected configuration.
 """
 
 import json
+import os
 import time
 from pathlib import Path
 
@@ -19,7 +20,7 @@ import shap
 import streamlit as st
 from sklearn.metrics import average_precision_score, precision_recall_curve
 
-DATA = Path(__file__).resolve().parent / "data"
+DATA = Path(os.environ.get("DEMO_DATA") or Path(__file__).resolve().parent / "data")
 RED, TEAL, NAVY, AMBER, GREY = "#E63946", "#2A9D8F", "#14213D", "#F4A261", "#8D99AE"
 EXPECTED = {"train": (170_883, 295), "val": (56_962, 99), "test": (56_962, 98)}   # counts Vaibhav posted
 MODELS = {
